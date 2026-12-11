@@ -8,7 +8,7 @@ if errorlevel 1 (
 )
 
 echo Registering VictusDeck in Windows Task Scheduler...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$app = Join-Path (Get-Location).Path 'VictusDeck.exe'; $dir = (Get-Location).Path; $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; $action = New-ScheduledTaskAction -Execute $app -WorkingDirectory $dir; $trigger = New-ScheduledTaskTrigger -AtLogOn; $trigger.Delay = 'PT5S'; $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0); $principal = New-ScheduledTaskPrincipal -UserId $userSid -LogonType Interactive -RunLevel Highest; Register-ScheduledTask -TaskName 'VictusDeck' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $app = Join-Path (Get-Location).Path 'VictusDeck.exe'; if (-not (Test-Path -LiteralPath $app -PathType Leaf)) { throw 'Build VictusDeck.exe before installing startup.' }; $dir = (Get-Location).Path; $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value; $action = New-ScheduledTaskAction -Execute $app -WorkingDirectory $dir; $trigger = New-ScheduledTaskTrigger -AtLogOn; $trigger.Delay = 'PT5S'; $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Seconds 0); $principal = New-ScheduledTaskPrincipal -UserId $userSid -LogonType Interactive -RunLevel Highest; Register-ScheduledTask -TaskName 'VictusDeck' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null"
 
 if errorlevel 1 (
   echo Failed to configure scheduled task.
