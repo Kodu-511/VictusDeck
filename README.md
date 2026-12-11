@@ -33,7 +33,7 @@ OMEN Gaming Hub is a full gaming platform. VictusDeck does the few things you ac
 | Telemetry and data | None. No network code, no account, no data collection | Collects device and usage data, plus optional cloud sync, social, streaming and advertising features. See [HP's privacy statement](https://www.hp.com/us-en/privacy/omen-gaming-hub.html) |
 | Monitoring | None. No CPU or GPU temperature or usage stats, since the NVIDIA app or RTSS already cover that | Built-in system vitals and overlays |
 | Extras | None | Game library, streaming, rewards, AI optimization, peripheral and lighting management |
-| Install | One small exe built from source | Microsoft Store app |
+| Install | One small exe, download it or build from source | Microsoft Store app |
 | Controls | Thermal profile, fan mode, Eco, refresh rate, battery, memory | Those, plus everything above |
 
 VictusDeck is just the essential controls. If all you want is to switch profiles and fan mode without a heavy app running all day, this is the point.
@@ -77,8 +77,10 @@ build.bat
 
 **Start with Windows:** put the folder somewhere permanent, then run `install-autostart.bat` as administrator. It registers a logon task that starts the app five seconds after you sign in. Rerun it if you move the folder. This also works from the extracted release zip.
 
-**Update:** turn Eco off, exit from the tray, rebuild, relaunch. This also works from the extracted release zip.
+**Update:** turn Eco off, exit from the tray, then rebuild or replace the files from the new release zip, and relaunch.
+
 **Remove:** turn Eco off, exit, run `uninstall-autostart.bat` as administrator, delete the folder. If an Eco session was interrupted, keep `%APPDATA%\VictusDeck` until the app has restored your settings.
+
 ## Shortcuts
 
 The OMEN key on your Victus is wired to the app:
@@ -91,20 +93,25 @@ The OMEN key on your Victus is wired to the app:
 | Quick controls | Right-click the tray icon |
 
 The OMEN key needs HP's `hpqBEvnt` event (EventID 29). If your model doesn't send it, use the tray menu.
+
 ## Compatibility
 
 Every feature has been verified on the 15-fa1082wm and nothing else. Other Victus models may behave differently or lack some controls. The full list is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). If you try it on another model, please [open a compatibility report](https://github.com/Kodu-511/VictusDeck/issues/new?template=model_compatibility.yml) with your model, BIOS version, Windows build and what worked.
+
 ## Troubleshooting
 
 - **No window appears.** The app starts in the tray. Check the hidden icons and left-click it. Close any older copy first.
 - **A control is missing or shows an error.** Your model may not expose that firmware interface.
 - **Flush Memory fails with a privilege error.** Windows has to grant the process the "Profile single process" right. Run the app as administrator.
+
 ## Contributing
 
 Compatibility reports, fixes and docs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Run `scripts\verify.ps1` before opening a pull request.
+
 ## Origin
 
 I tried marka87's [VictusControl](https://github.com/marka87/VictusControl) on my Victus 15 and the controls I needed didn't work, so I built on that code to make VictusDeck for this laptop.
+
 ## License
 
 [MIT](LICENSE). Not affiliated with HP.
