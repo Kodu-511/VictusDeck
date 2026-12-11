@@ -13,17 +13,42 @@ No account, no background service, no telemetry. It lives in the system tray and
 
 > Tested on an HP Victus 15-fa1082wm (i5-13420H, RTX 4050). The app needs administrator rights and sends commands to HP firmware, so on other models use it at your own risk.
 
-## Features
+## Why use this instead of OMEN Gaming Hub
 
-| | |
-| :--- | :--- |
-| Thermal profile | Default, Performance or Quiet |
-| Fan mode | Firmware Auto or Max. The BIOS still controls the curve |
-| Eco mode | Low-power plan plus Quiet profile, 60 Hz and 30% brightness. Turning it off restores your previous settings |
-| Refresh rate | Switch between 60 Hz and the panel's highest rate |
-| Battery | Charge, estimated health and a recent drain graph |
-| Memory | Free and total RAM, plus a standby memory flush |
-| Shortcuts | OMEN key, tray menu |
+OMEN Gaming Hub is a full gaming platform. VictusDeck does the few things you actually need on a Victus and nothing else.
+
+| | VictusDeck | OMEN Gaming Hub |
+| :--- | :--- | :--- |
+| Memory | About 20 to 40 MB | Several background processes. HP lists RAM use as a cost of running it, and users report single helper processes growing past 1 GB |
+| Network and data | No network code, no account, no telemetry | Optional cloud sync, social, streaming and advertising features that collect extra data |
+| Extras | None | Game library, streaming, rewards, AI optimization, peripheral and lighting management |
+| Install | One small exe built from source | Microsoft Store app |
+| Controls | Thermal profile, fan mode, Eco, refresh rate, battery, memory | Those, plus everything above |
+
+If all you want is to switch profiles and fan mode without a heavy app running all day, this is the point.
+
+## Modes
+
+**Thermal profiles**
+- **Default:** HP's balanced profile.
+- **Performance:** favors speed over noise and temperature.
+- **Quiet:** favors lower noise and heat over speed.
+
+The firmware decides the exact limits for each profile.
+
+**Fan mode**
+- **Auto:** the BIOS controls the fans.
+- **Max:** the fans run at maximum speed. The BIOS still handles everything else.
+
+**Eco mode** is for getting the most out of the battery. Turning it on:
+- creates a temporary Windows power plan with the CPU capped at 60% on AC and 50% on battery, and turbo boost off
+- switches the thermal profile to Quiet, which also keeps the fans quieter
+- drops the refresh rate to 60 Hz
+- lowers brightness to 30%
+
+Turning it off restores your previous power plan, refresh rate and brightness.
+
+Other features: battery charge and estimated health with a drain graph, free and total RAM, and a standby memory flush.
 
 ## Install
 
@@ -44,10 +69,12 @@ build.bat
 
 ## Shortcuts
 
+The OMEN key on your Victus is wired to the app:
+
 | Action | Shortcut |
 | :--- | :--- |
 | Show or hide the panel | OMEN key, or left-click the tray icon |
-| Cycle thermal profiles | Ctrl + OMEN key |
+| Cycle thermal profiles (Quiet, Default, Performance) | Ctrl + OMEN key |
 | Toggle Eco | Ctrl + Shift + OMEN key |
 | Quick controls | Right-click the tray icon |
 
