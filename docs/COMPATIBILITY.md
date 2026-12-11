@@ -4,7 +4,7 @@
 
 | Model | CPU / GPU | BIOS / Windows |
 | :--- | :--- | :--- |
-| HP Victus 15-fa1082wm | Intel Core i5-13420H / NVIDIA RTX 4050 | Not recorded yet |
+| HP Victus 15-fa1082wm | Intel Core i5-13420H / NVIDIA RTX 4050 | BIOS not recorded / Windows 11 |
 
 ## Feature status on the 15-fa1082wm
 
@@ -17,7 +17,7 @@
 | Eco mode (enable, restore, recovery) | Verified |
 | OMEN key shortcuts | Verified |
 | Battery charge and health | Verified |
-| Battery power draw and drain graph | Not exposed by this laptop, shown as "unavailable" |
+| Battery power draw and drain graph | Available on battery; power draw shows "unavailable" while plugged in |
 | Start with Windows | Verified |
 
 Other Victus models are untested. Controls can differ by model and BIOS, and a command being accepted by the firmware doesn't guarantee the hardware responded.
