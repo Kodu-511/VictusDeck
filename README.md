@@ -97,7 +97,7 @@ Every feature has been verified on the 15-fa1082wm and nothing else. Other Victu
 ## Troubleshooting
 
 - **No window appears.** The app starts in the tray. Check the hidden icons and left-click it. Close any older copy first.
-- **A control is missing or shows an error.** Your model may not expose that firmware interface. Battery power draw, for example, shows as unavailable on some laptops.
+- **A control is missing or shows an error.** Your model may not expose that firmware interface.
 - **Flush Memory fails with a privilege error.** Windows has to grant the process the "Profile single process" right. Run the app as administrator.
 ## Contributing
 
