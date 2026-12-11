@@ -1,5 +1,7 @@
 # Compiled binaries and build artifacts
 *.exe
+*.zip
+dist/
 *.dll
 *.obj
 *.pdb
