@@ -13,6 +13,16 @@ No account, no background service, no telemetry. It lives in the system tray and
 
 > Tested on an HP Victus 15-fa1082wm (i5-13420H, RTX 4050). The app needs administrator rights and sends commands to HP firmware, so on other models use it at your own risk.
 
+## Download
+
+Get the latest zip from the [Releases page](https://github.com/Kodu-511/VictusDeck/releases/latest).
+
+1. Download `VictusDeck-v0.1.0-win.zip` and extract it somewhere permanent.
+2. Run `VictusDeck.exe` and accept the administrator prompt.
+3. Left-click the tray icon to open the panel.
+
+The exe isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release lists a SHA-256 checksum, and the full source is in this repo if you'd rather build it yourself.
+
 ## Why use this instead of OMEN Gaming Hub
 
 OMEN Gaming Hub is a full gaming platform. VictusDeck does the few things you actually need on a Victus and nothing else.
@@ -53,7 +63,7 @@ Turning it off restores your previous power plan, refresh rate and brightness.
 
 Other features: battery charge and estimated health with a drain graph, free and total RAM, and a standby memory flush.
 
-## Install
+## Build from source
 
 Requires Windows 10 or 11 with .NET Framework (included with Windows) and administrator rights. No packages or Visual Studio needed.
 
@@ -65,11 +75,10 @@ build.bat
 
 `build.bat` compiles `VictusDeck.exe` and launches it. Add `/buildonly` to compile without launching. Left-click the tray icon to open the panel, right-click for quick controls and Exit.
 
-**Start with Windows:** put the folder somewhere permanent, then run `install-autostart.bat` as administrator. It registers a logon task that starts the app five seconds after you sign in. Rerun it if you move the folder.
+**Start with Windows:** put the folder somewhere permanent, then run `install-autostart.bat` as administrator. It registers a logon task that starts the app five seconds after you sign in. Rerun it if you move the folder. This also works from the extracted release zip.
 
-**Update:** turn Eco off, exit from the tray, rebuild, relaunch.
+**Update:** turn Eco off, exit from the tray, rebuild, relaunch. This also works from the extracted release zip.
 **Remove:** turn Eco off, exit, run `uninstall-autostart.bat` as administrator, delete the folder. If an Eco session was interrupted, keep `%APPDATA%\VictusDeck` until the app has restored your settings.
-
 ## Shortcuts
 
 The OMEN key on your Victus is wired to the app:
@@ -82,25 +91,20 @@ The OMEN key on your Victus is wired to the app:
 | Quick controls | Right-click the tray icon |
 
 The OMEN key needs HP's `hpqBEvnt` event (EventID 29). If your model doesn't send it, use the tray menu.
-
 ## Compatibility
 
 Every feature has been verified on the 15-fa1082wm and nothing else. Other Victus models may behave differently or lack some controls. The full list is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). If you try it on another model, please [open a compatibility report](https://github.com/Kodu-511/VictusDeck/issues/new?template=model_compatibility.yml) with your model, BIOS version, Windows build and what worked.
-
 ## Troubleshooting
 
 - **No window appears.** The app starts in the tray. Check the hidden icons and left-click it. Close any older copy first.
 - **A control is missing or shows an error.** Your model may not expose that firmware interface. Battery power draw, for example, shows as unavailable on some laptops.
 - **Flush Memory fails with a privilege error.** Windows has to grant the process the "Profile single process" right. Run the app as administrator.
-
 ## Contributing
 
 Compatibility reports, fixes and docs are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Run `scripts\verify.ps1` before opening a pull request.
-
 ## Origin
 
 I tried marka87's [VictusControl](https://github.com/marka87/VictusControl) on my Victus 15 and the controls I needed didn't work, so I built on that code to make VictusDeck for this laptop.
-
 ## License
 
 [MIT](LICENSE). Not affiliated with HP.
