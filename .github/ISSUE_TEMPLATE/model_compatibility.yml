@@ -1,0 +1,51 @@
+name: Model compatibility report
+description: Help document support for your Victus model, feature by feature.
+title: "[Model]: "
+body:
+  - type: markdown
+    attributes:
+      value: Report observed results, including unsupported controls. Mark anything you did not test as not tested. Do not include serial numbers or complete system-information exports.
+  - type: input
+    id: model
+    attributes:
+      label: Exact model, CPU, and GPU
+      placeholder: e.g. HP Victus 15-fa1082wm, Core i5-13420H, RTX 4050
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: BIOS version, Windows version/build, and app commit or release
+    validations:
+      required: true
+  - type: dropdown
+    id: power
+    attributes:
+      label: Power sources tested
+      options:
+        - AC power only
+        - Battery only
+        - Both AC and battery
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Feature results
+      description: For each feature, record working, unsupported, failed, or not tested. Describe what actually changed; a success message alone does not establish hardware support.
+      value: |
+        - Fan Auto / Max:
+        - Default / Performance / Quiet profiles:
+        - Refresh-rate toggle (include tested rates):
+        - Memory flush (include status):
+        - Battery charge / health / watts:
+        - Eco activation and restoration:
+        - OMEN key / Ctrl+OMEN / Ctrl+Shift+OMEN:
+        - Startup task:
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Messages and observations
+      description: Include exact error messages, unexpected effects, and other active hardware-control utilities. Remove private details from screenshots.

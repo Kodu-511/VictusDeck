@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a problem with an existing VictusDeck feature.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Please omit serial numbers, product keys, personal file paths, and complete diagnostic exports.
+  - type: input
+    id: model
+    attributes:
+      label: Exact Victus model
+      placeholder: e.g. 15-fa1082wm, Core i5-13420H, RTX 4050
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: BIOS version, Windows version/build, and VictusDeck commit or release
+    validations:
+      required: true
+  - type: dropdown
+    id: power
+    attributes:
+      label: Power source
+      options:
+        - AC power
+        - Battery
+        - Both
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the control used, expected result, actual behavior, and exact message shown.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Mention other hardware-control utilities, and include a screenshot if useful. Remove private details first.
