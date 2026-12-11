@@ -19,13 +19,16 @@ OMEN Gaming Hub is a full gaming platform. VictusDeck does the few things you ac
 
 | | VictusDeck | OMEN Gaming Hub |
 | :--- | :--- | :--- |
-| Memory | About 20 to 40 MB | Several background processes. HP lists RAM use as a cost of running it, and users report single helper processes growing past 1 GB |
-| Network and data | No network code, no account, no telemetry | Optional cloud sync, social, streaming and advertising features that collect extra data |
+| Memory | About 20 to 40 MB | Around 500 MB or more across its background processes, and users report single helpers growing past 1 GB |
+| Telemetry and data | None. No network code, no account, no data collection | Collects device and usage data, plus optional cloud sync, social, streaming and advertising features. See [HP's privacy statement](https://www.hp.com/us-en/privacy/omen-gaming-hub.html) |
+| Monitoring | None. No CPU or GPU temperature or usage stats, since the NVIDIA app or RTSS already cover that | Built-in system vitals and overlays |
 | Extras | None | Game library, streaming, rewards, AI optimization, peripheral and lighting management |
 | Install | One small exe built from source | Microsoft Store app |
 | Controls | Thermal profile, fan mode, Eco, refresh rate, battery, memory | Those, plus everything above |
 
-If all you want is to switch profiles and fan mode without a heavy app running all day, this is the point.
+VictusDeck is just the essential controls. If all you want is to switch profiles and fan mode without a heavy app running all day, this is the point.
+
+**Recommended:** uninstall OMEN Gaming Hub before using VictusDeck to avoid bugs, since both use the same firmware controls and the OMEN key. Running them together is untested. If you try it, I'd appreciate a [bug report](https://github.com/Kodu-511/VictusDeck/issues/new?template=bug_report.yml) with what you saw.
 
 ## Modes
 
