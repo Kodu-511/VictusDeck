@@ -1,25 +1,42 @@
 # Compatibility
 
-| Model | CPU / GPU | Tested controls |
+## Tested hardware
+
+| Model | CPU / GPU | BIOS / Windows |
 | :--- | :--- | :--- |
-| HP Victus 15-fa1082wm | i5-13420H / RTX 4050 | Fans, thermal profiles, refresh rate, memory flush |
+| HP Victus 15-fa1082wm | Intel Core i5-13420H / NVIDIA RTX 4050 | Not recorded yet |
 
-BIOS and Windows build: not recorded yet.
+## Feature status on the 15-fa1082wm
 
-| Feature | Result on my 15-fa1082wm |
+| Feature | Status |
 | :--- | :--- |
-| Fans: Auto / Max | Works |
-| Profiles: Default / Performance / Quiet | Works |
-| Refresh-rate switch | Works |
-| Memory flush | Works |
-| Battery charge / health accuracy | Not tested |
-| Battery watts / drain graph | Not tested |
-| Eco activation, restoration and recovery | Not tested |
-| OMEN-key shortcuts | Not tested |
-| Startup after a fresh logon | Not tested |
-| Other Victus models | Not tested |
+| Fan mode (Auto / Max) | Verified |
+| Thermal profiles (Default / Performance / Quiet) | Verified |
+| Refresh rate switch | Verified |
+| Memory flush | Verified |
+| Eco mode (enable, restore, recovery) | Verified |
+| OMEN key shortcuts | Verified |
+| Battery charge and health | Verified |
+| Battery power draw and drain graph | Not exposed by this laptop, shown as "unavailable" |
+| Start with Windows | Verified |
 
-Battery charge and health appear in the hub; battery watts show "unavailable" on my laptop.
-I haven't recorded separate AC and battery results for the working controls.
+Other Victus models are untested. Controls can differ by model and BIOS, and a command being accepted by the firmware doesn't guarantee the hardware responded.
 
-To report another model, open a [compatibility issue](https://github.com/Kodu-511/VictusDeck/issues/new?template=model_compatibility.yml) with your model, BIOS, Windows build and what you tested. Don't include serial numbers.
+## How it works
+
+Thermal and fan requests go through HP's BIOS WMI interface (`root\wmi`, `hpqBIntM` / `hpqBDataIn`). The same commands are sent on every model, with no per-model detection yet.
+
+- Fans: firmware Auto or Max only, no RPM targets or custom curves.
+- Refresh rate: uses the modes Windows lists for the current resolution.
+- Brightness and battery details: depend on optional WMI classes.
+- OMEN key: depends on `hpqBEvnt` EventID 29.
+
+## Adding your model
+
+Open a [compatibility report](https://github.com/Kodu-511/VictusDeck/issues/new?template=model_compatibility.yml) and include:
+
+- model, BIOS version and Windows build
+- the controls you tried and what actually happened
+- exact error messages
+
+Only test controls you're comfortable with, and put your settings back afterwards. Leave out serial numbers and personal details.
