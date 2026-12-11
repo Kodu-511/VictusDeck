@@ -1,5 +1,4 @@
-// VictusDeck - Lightweight HP Victus thermal profile and fan mode utility.
-// Uses the HP BIOS WMI mailbox; fan speeds and curves remain firmware-controlled.
+// VictusDeck: tray app for HP Victus thermal profiles, fans and display.
 
 using System;
 using System.Collections.Generic;
@@ -98,7 +97,7 @@ static class Hp
 
     public static string SetFanMax(bool enabled)
     {
-        // 0 restores BIOS automatic control; 1 requests firmware Max Fan.
+        // Firmware modes: 0 for Auto, 1 for Max Fan.
         return Write(0x27, new byte[] { (byte)(enabled ? 1 : 0), 0, 0, 0 });
     }
 
@@ -306,7 +305,7 @@ static class BrightnessHelper
                     }
                 }
             }
-            return "Built-in display brightness control is unavailable.";
+            return "Built-in brightness control unavailable.";
         }
         catch (Exception ex) { return ex.Message; }
     }
@@ -641,7 +640,7 @@ class ThermalWindow : Form
                     {
                         _batteryLabel.Text = "BATTERY unavailable";
                         _healthLabel.Text = "Health: --";
-                        _wattsLabel.Text = "Battery telemetry is unavailable.";
+                        _wattsLabel.Text = "Battery info unavailable";
                         DrawCapacity(0);
                         return;
                     }
@@ -860,7 +859,7 @@ class ShortcutToast : Form
         get
         {
             CreateParams parameters = base.CreateParams;
-            parameters.ExStyle |= 0x00000080 | 0x08000000 | 0x00080000 | 0x00000020; // Tool, no activation, per-pixel alpha, click-through.
+            parameters.ExStyle |= 0x00000080 | 0x08000000 | 0x00080000 | 0x00000020; // No focus or clicks; per-pixel alpha.
             return parameters;
         }
     }
@@ -1053,7 +1052,7 @@ class TrayApp : ApplicationContext
         string settingsDir = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VictusDeck");
         System.IO.Directory.CreateDirectory(settingsDir);
         _recoveryPath = System.IO.Path.Combine(settingsDir, "saver-recovery.txt");
-        // Preserve interrupted Eco recovery when upgrading from the previous app name.
+        // Recover interrupted Eco sessions from earlier builds.
         string legacyRecoveryPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "VictusControl", "saver-recovery.txt");
         if (!System.IO.File.Exists(_recoveryPath) && System.IO.File.Exists(legacyRecoveryPath))
             System.IO.File.Move(legacyRecoveryPath, _recoveryPath);
@@ -1126,7 +1125,7 @@ class TrayApp : ApplicationContext
         if (error != null) { ShowError("Fan Control", error); return; }
         _maxFan = maximum;
         _fanKnown = true;
-        _window.SetStatus(maximum ? "Max Fan requested from firmware." : "Automatic firmware fan control requested.");
+        _window.SetStatus(maximum ? "Max Fan requested." : "Auto fan requested.");
         UpdateMenuChecks();
     }
 
@@ -1141,12 +1140,12 @@ class TrayApp : ApplicationContext
         string fanError = Hp.SetFanMax(false);
         if (fanError == null) { _maxFan = false; _fanKnown = true; }
         string error = Hp.SetProfile(profile);
-        if (error != null) { ShowError("Thermal Profile", error); _window.SetStatus("The firmware did not confirm this profile."); return; }
+        if (error != null) { ShowError("Thermal Profile", error); _window.SetStatus("Firmware didn't confirm this profile."); return; }
         _profile = profile;
         _profileKnown = true;
         string label = profile == ThermalProfile.Balanced ? "Default" :
                        profile == ThermalProfile.Performance ? "Performance" : "Quiet";
-        _window.SetStatus(label + " profile requested from firmware." + (fanError == null ? "" : " Fan Auto was not confirmed: " + fanError));
+        _window.SetStatus(label + " profile requested." + (fanError == null ? "" : " Auto fan unconfirmed: " + fanError));
         UpdateMenuChecks();
     }
 
@@ -1164,7 +1163,7 @@ class TrayApp : ApplicationContext
     {
         if (_saverBusy) return;
         int target = low ? 60 : _nativeHz;
-        if (target <= 1 || (low && !_can60Hz)) { _window.SetStatus("Refresh rate is unavailable at the current display mode."); return; }
+        if (target <= 1 || (low && !_can60Hz)) { _window.SetStatus("Refresh rate unavailable in this display mode."); return; }
         string error = DisplayHelper.SetRefreshRate(target);
         if (error != null) { ShowError("Refresh Rate", error); return; }
         _is60Hz = target == 59 || target == 60;
@@ -1184,14 +1183,14 @@ class TrayApp : ApplicationContext
         if (_saverBusy) return;
         _saverBusy = true;
         bool wasActive = _saverActive;
-        _window.SetStatus(_saverActive ? "Restoring your previous settings..." : "Applying Eco settings...");
+        _window.SetStatus(_saverActive ? "Restoring your settings..." : "Applying Eco settings...");
         ThreadPool.QueueUserWorkItem(delegate
         {
             string message;
             bool active = _saverActive;
             try
             {
-                if (active) { DisengageSaver(); message = _saverActive ? "Restore incomplete. Recovery data was retained." : "Previous settings restored."; }
+                if (active) { DisengageSaver(); message = _saverActive ? "Restore incomplete. Recovery data kept." : "Your settings are restored."; }
                 else message = EngageSaver();
             }
             catch (Exception ex) { message = "Eco operation failed: " + ex.Message; }
@@ -1213,7 +1212,7 @@ class TrayApp : ApplicationContext
 
     string EngageSaver()
     {
-        if (_saverActive) return "Eco mode is already active.";
+        if (_saverActive) return "Eco is already on.";
         string oldPlan = PowerPlanHelper.GetActivePlan();
         int oldBrightness = -1, oldRefresh = -1;
         try { oldBrightness = BrightnessHelper.GetBrightness(); } catch { }
@@ -1259,7 +1258,7 @@ class TrayApp : ApplicationContext
                 _window.UpdateSaverToggle(true);
                 _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
             });
-            return notes.Count == 0 ? "Eco mode is active." : "Eco mode is active with limitations: " + String.Join(" ", notes.ToArray());
+            return notes.Count == 0 ? "Eco is on." : "Eco is on with limits: " + String.Join(" ", notes.ToArray());
         }
         catch
         {
@@ -1306,7 +1305,7 @@ class TrayApp : ApplicationContext
                 _window.UpdateSaverToggle(false);
         _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
                 if (fanError != null || profileError != null)
-                    _window.SetStatus("Windows settings restored; HP default profile/fan could not be confirmed.");
+                    _window.SetStatus("Windows settings restored; HP default profile/fan unconfirmed.");
             });
         }
         catch { }
@@ -1371,8 +1370,8 @@ class TrayApp : ApplicationContext
             _savedPlan = null; _saverPlan = null;
             _savedBrightness = _savedRefresh = -1;
             _window.SetStatus(fanRecovery == null && profileRecovery == null ?
-                "Recovered power, display, and HP profile settings from an interrupted Eco session." :
-                "Recovered Windows settings; HP fan/profile recovery could not be confirmed.");
+                "Recovered power, display and HP profile settings after Eco was interrupted." :
+                "Recovered Windows settings; HP fan/profile recovery unconfirmed.");
             _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
         }
         catch (Exception ex)
@@ -1398,7 +1397,7 @@ class TrayApp : ApplicationContext
             Thread.Sleep(300);
             bool gotAfter = NativeMem.TryGetMemory(out after, out totalAfter);
             string result = !ok && unchecked((uint)status) == 0xC0000061U ?
-                "Standby purge failed: Windows has not granted VictusDeck the Profile single process privilege. Administrator access alone may not include this user right." :
+                "Standby purge failed: missing Profile single process privilege. Admin access alone may not include it." :
                 !ok ? "Standby purge failed" + (failure == null ? " (NTSTATUS 0x" + unchecked((uint)status).ToString("X8") + ")." : ": " + failure) :
                 gotBefore && gotAfter ? "Standby purge succeeded; available RAM changed by " + (after - before) + " MB." : "Standby purge succeeded; RAM reading unavailable.";
             try { _ui.BeginInvoke((MethodInvoker)delegate { _window.SetStatus(result); _window.UpdateRam(); }); } catch { }
@@ -1408,7 +1407,7 @@ class TrayApp : ApplicationContext
     void ShowError(string title, string error)
     {
         _window.SetStatus(error);
-        MessageBox.Show(error + "\r\n\r\nThis control may not be available on this BIOS.", title,
+        MessageBox.Show(error + "\r\n\r\nYour BIOS may not support this control.", title,
             MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
@@ -1430,8 +1429,7 @@ class TrayApp : ApplicationContext
         {
             ManagementScope scope = new ManagementScope(@"root\wmi");
             scope.Connect();
-            // hpqBEvnt is shared by several HP firmware events (including power
-            // changes). Only EventID 29 is the dedicated OMEN key event.
+            // hpqBEvnt includes power events; EventID 29 is the OMEN key.
             _omenWatcher = new ManagementEventWatcher(scope, new EventQuery("SELECT * FROM hpqBEvnt WHERE EventID = 29"));
             _omenWatcher.EventArrived += delegate
             {
@@ -1465,7 +1463,7 @@ class TrayApp : ApplicationContext
             DisengageSaver();
             if (_saverActive)
             {
-                MessageBox.Show("Windows could not restore the previous power and display settings. The app will remain open so recovery can be retried.",
+                MessageBox.Show("Couldn't restore your power and display settings. Staying open so you can retry.",
                     "VictusDeck", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
@@ -1489,7 +1487,7 @@ static class Program
         using (Mutex mutex = new Mutex(true, "VictusDeckTray", out created))
         {
             if (!created) return;
-            // Avoid running alongside an older copy that controls the same hardware.
+            // Keep earlier builds from running alongside this one.
             bool legacyCreated;
             using (Mutex legacyMutex = new Mutex(true, "VictusControlTray", out legacyCreated))
             {

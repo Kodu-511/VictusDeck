@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Reflection;
 
-// No firmware writes, power-plan changes, display changes, or standby purges.
+// Read-only checks; no firmware or system-setting changes.
 static class SmokeTests
 {
     static int _checks;
