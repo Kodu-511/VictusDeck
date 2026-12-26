@@ -4,7 +4,12 @@
 
 | Model | CPU / GPU | BIOS / Windows |
 | :--- | :--- | :--- |
-| HP Victus 15-fa1082wm | Intel Core i5-13420H / NVIDIA RTX 4050 | BIOS not recorded / Windows 11 |
+| HP Victus 15-fa1082wm (board 8BB1) | Intel Core i5-13420H / NVIDIA RTX 4050 | BIOS not recorded / Windows 11 |
+| HP Victus 16-d0xxx (board 88F9) | CPU unknown / NVIDIA RTX 3050 Ti | BIOS and Windows build unknown |
+
+## User report for the 16-d0xxx
+
+One user tested every feature on this laptop and reported that all worked. The report covers one configuration in the 16-d0xxx series. The exact model suffix, app version and power source were not recorded.
 
 ## Feature status on the 15-fa1082wm
 
@@ -20,11 +25,11 @@
 | Battery power draw and drain graph | Available on battery; power draw shows "unavailable" while plugged in |
 | Start with Windows | Verified |
 
-Other Victus models are untested. Controls can differ by model and BIOS, and a command being accepted by the firmware doesn't guarantee the hardware responded.
+Controls can differ by model and BIOS, and a command being accepted by the firmware doesn't guarantee the hardware responded.
 
 ## How it works
 
-Thermal and fan requests go through HP's BIOS WMI interface (`root\wmi`, `hpqBIntM` / `hpqBDataIn`). The same commands are sent on every model, with no per-model detection yet.
+Thermal and fan requests go through HP's BIOS WMI interface (`root\wmi`, `hpqBIntM` / `hpqBDataIn`). VictusDeck reads the baseboard manufacturer and product from the Windows BIOS registry. Only HP boards 8BB1 and 88F9 can send thermal profile commands or start Eco. Other boards can still use fan control and recover Windows settings from an interrupted Eco session. A question mark flags a firmware request whose effect is unconfirmed.
 
 - Fans: firmware Auto or Max only, no RPM targets or custom curves.
 - Refresh rate: uses the modes Windows lists for the current resolution.

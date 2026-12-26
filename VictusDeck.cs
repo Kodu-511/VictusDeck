@@ -101,8 +101,33 @@ static class Hp
         return Write(0x27, new byte[] { (byte)(enabled ? 1 : 0), 0, 0, 0 });
     }
 
+    public static readonly bool SupportsProfiles = DetectProfileSupport();
+    public const string UnsupportedBoard = "Thermal profiles and Eco are disabled on unrecognized HP boards.";
+
+    static bool DetectProfileSupport()
+    {
+        try
+        {
+            using (RegistryKey bios = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS"))
+            {
+                return bios != null && SupportsBoard(bios.GetValue("BaseBoardManufacturer") as string,
+                                                     bios.GetValue("BaseBoardProduct") as string);
+            }
+        }
+        catch { return false; }
+    }
+
+    internal static bool SupportsBoard(string manufacturer, string product)
+    {
+        if (manufacturer == null || product == null || !manufacturer.Trim().Equals("HP", StringComparison.OrdinalIgnoreCase))
+            return false;
+        string board = product.Trim().ToUpperInvariant();
+        return board == "8BB1" || board == "88F9";
+    }
+
     public static string SetProfile(ThermalProfile profile)
     {
+        if (!SupportsProfiles) return UnsupportedBoard;
         byte biosFanControl = SystemInformation.PowerStatus.PowerLineStatus == PowerLineStatus.Offline ? (byte)1 : (byte)0;
         return Write(0x1A, new byte[] { 0xFF, (byte)profile, biosFanControl, 0 });
     }
@@ -529,6 +554,9 @@ class ThermalWindow : Form
         _sixtyHz.Enabled = _app.Can60Hz;
         _nativeHz = AddButton(_app.NativeRefreshRate > 0 ? _app.NativeRefreshRate + " Hz" : "Native Hz unavailable", 174, 236, 150, 32, delegate { _app.SelectRefreshRate(false); });
         _nativeHz.Enabled = _app.NativeRefreshRate > 0;
+        _nativeHz.Visible = _app.NativeRefreshRate != 60;
+        _balanced.Enabled = _performance.Enabled = _quiet.Enabled = Hp.SupportsProfiles;
+
 
         _batteryLabel = AddText("BATTERY  --%", 16, 280, 145, 20);
         _healthLabel = AddText("Health: --", 172, 280, 152, 20);
@@ -539,7 +567,8 @@ class ThermalWindow : Form
         _ramLabel = AddText("RAM: reading...", 16, 378, 196, 28);
         _flushButton = AddButton("Flush Memory", 212, 376, 112, 32, delegate { _app.FlushMemory(); });
 
-        _status = AddText("Choose a mode. BIOS support varies by laptop.", 16, 420, 308, 60);
+        AddText("?  Firmware request unconfirmed", 16, 410, 308, 20);
+        _status = AddText(Hp.SupportsProfiles ? "Choose a mode." : Hp.UnsupportedBoard, 16, 432, 308, 66);
         _status.ForeColor = Color.FromArgb(165, 165, 175);
 
         _batteryTimer = new System.Windows.Forms.Timer();
@@ -609,7 +638,8 @@ class ThermalWindow : Form
 
     public void UpdateSaverToggle(bool active)
     {
-        _saverToggle.Text = active ? "ON" : "OFF";
+        _saverToggle.Enabled = Hp.SupportsProfiles || active;
+        _saverToggle.Text = active ? "ON" : Hp.SupportsProfiles ? "OFF" : "Unsupported";
         _saverToggle.BackColor = active ? Color.FromArgb(0, 145, 75) : Color.FromArgb(48, 48, 54);
         UpdateSelection();
     }
@@ -734,11 +764,16 @@ class ThermalWindow : Form
 
     void UpdateSelection()
     {
-        _balanced.BackColor = _app.ProfileKnown && _app.SelectedProfile == ThermalProfile.Balanced ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
-        _performance.BackColor = _app.ProfileKnown && _app.SelectedProfile == ThermalProfile.Performance ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
-        _quiet.BackColor = _app.ProfileKnown && _app.SelectedProfile == ThermalProfile.Quiet ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
-        _auto.BackColor = _app.FanKnown && !_app.MaxFan ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
-        _max.BackColor = _app.FanKnown && _app.MaxFan ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
+        _balanced.Text = _app.ProfileRequested && _app.SelectedProfile == ThermalProfile.Balanced ? "Default ?" : "Default";
+        _performance.Text = _app.ProfileRequested && _app.SelectedProfile == ThermalProfile.Performance ? "Performance ?" : "Performance";
+        _quiet.Text = _app.ProfileRequested && _app.SelectedProfile == ThermalProfile.Quiet ? "Quiet ?" : "Quiet";
+        _auto.Text = _app.FanRequested && !_app.MaxFan ? "Auto ?" : "Auto";
+        _max.Text = _app.FanRequested && _app.MaxFan ? "Max ?" : "Max";
+        _balanced.BackColor = _app.ProfileRequested && _app.SelectedProfile == ThermalProfile.Balanced ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
+        _performance.BackColor = _app.ProfileRequested && _app.SelectedProfile == ThermalProfile.Performance ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
+        _quiet.BackColor = _app.ProfileRequested && _app.SelectedProfile == ThermalProfile.Quiet ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
+        _auto.BackColor = _app.FanRequested && !_app.MaxFan ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
+        _max.BackColor = _app.FanRequested && _app.MaxFan ? Color.FromArgb(0, 105, 185) : Color.FromArgb(48, 48, 54);
     }
 
     public void ToggleWindow()
@@ -1021,8 +1056,9 @@ class TrayApp : ApplicationContext
     ManagementEventWatcher _omenWatcher;
     bool _maxFan;
     ThermalProfile _profile = ThermalProfile.Balanced;
-    bool _fanKnown;
-    bool _profileKnown;
+    bool _fanRequested;
+    bool _profileRequested;
+    ThermalProfile _savedProfile = ThermalProfile.Balanced;
     volatile bool _saverActive;
     volatile bool _saverBusy;
     bool _is60Hz;
@@ -1035,8 +1071,8 @@ class TrayApp : ApplicationContext
     int _savedRefresh = -1;
 
     public bool MaxFan { get { return _maxFan; } }
-    public bool FanKnown { get { return _fanKnown; } }
-    public bool ProfileKnown { get { return _profileKnown; } }
+    public bool FanRequested { get { return _fanRequested; } }
+    public bool ProfileRequested { get { return _profileRequested; } }
     public ThermalProfile SelectedProfile { get { return _profile; } }
     public int NativeRefreshRate { get { return _nativeHz; } }
     public bool Is60Hz { get { return _is60Hz; } }
@@ -1084,6 +1120,7 @@ class TrayApp : ApplicationContext
         profileMenu.DropDownItems.Add(_balancedItem);
         profileMenu.DropDownItems.Add(_performanceItem);
         profileMenu.DropDownItems.Add(_quietItem);
+        profileMenu.Enabled = Hp.SupportsProfiles;
         menu.Items.Add(profileMenu);
 
         ToolStripMenuItem displayMenu = new ToolStripMenuItem("Display");
@@ -1091,6 +1128,7 @@ class TrayApp : ApplicationContext
         _sixtyHzItem.Enabled = _can60Hz;
         _nativeHzItem = new ToolStripMenuItem(_nativeHz > 0 ? _nativeHz + " Hz" : "Native Hz unavailable", null, delegate { SelectRefreshRate(false); });
         _nativeHzItem.Enabled = _nativeHz > 0;
+        _nativeHzItem.Available = _nativeHz != 60;
         displayMenu.DropDownItems.Add(_sixtyHzItem);
         displayMenu.DropDownItems.Add(_nativeHzItem);
         menu.Items.Add(displayMenu);
@@ -1111,6 +1149,7 @@ class TrayApp : ApplicationContext
         SetupOmenKeyWatcher();
         UpdateMenuChecks();
         RecoverInterruptedSaver();
+        UpdateMenuChecks();
     }
 
     public void SelectFan(bool maximum)
@@ -1118,31 +1157,32 @@ class TrayApp : ApplicationContext
         if (_saverBusy) return;
         if (_saverActive)
         {
-            DisengageSaver();
+            RestoreSaverFromUi();
             if (_saverActive) return;
         }
         string error = Hp.SetFanMax(maximum);
         if (error != null) { ShowError("Fan Control", error); return; }
         _maxFan = maximum;
-        _fanKnown = true;
+        _fanRequested = true;
         _window.SetStatus(maximum ? "Max Fan requested." : "Auto fan requested.");
         UpdateMenuChecks();
     }
 
     public void SelectProfile(ThermalProfile profile)
     {
+        if (!Hp.SupportsProfiles) { _window.SetStatus(Hp.UnsupportedBoard); return; }
         if (_saverBusy) return;
         if (_saverActive)
         {
-            DisengageSaver();
+            RestoreSaverFromUi();
             if (_saverActive) return;
         }
         string fanError = Hp.SetFanMax(false);
-        if (fanError == null) { _maxFan = false; _fanKnown = true; }
+        if (fanError == null) { _maxFan = false; _fanRequested = true; }
         string error = Hp.SetProfile(profile);
-        if (error != null) { ShowError("Thermal Profile", error); _window.SetStatus("Firmware didn't confirm this profile."); return; }
+        if (error != null) { ShowError("Thermal Profile", error); return; }
         _profile = profile;
-        _profileKnown = true;
+        _profileRequested = true;
         string label = profile == ThermalProfile.Balanced ? "Default" :
                        profile == ThermalProfile.Performance ? "Performance" : "Quiet";
         _window.SetStatus(label + " profile requested." + (fanError == null ? "" : " Auto fan unconfirmed: " + fanError));
@@ -1154,7 +1194,7 @@ class TrayApp : ApplicationContext
         ThermalProfile next = _profile == ThermalProfile.Quiet ? ThermalProfile.Balanced :
                               _profile == ThermalProfile.Balanced ? ThermalProfile.Performance : ThermalProfile.Quiet;
         SelectProfile(next);
-        if (_profileKnown && _profile == next)
+        if (Hp.SupportsProfiles && !_saverBusy && _profileRequested && _profile == next)
             _shortcutToast.ShowIndicator(next == ThermalProfile.Balanced ? ShortcutIcon.DefaultProfile :
                                          next == ThermalProfile.Performance ? ShortcutIcon.PerformanceProfile : ShortcutIcon.QuietProfile);
     }
@@ -1166,10 +1206,11 @@ class TrayApp : ApplicationContext
         if (target <= 1 || (low && !_can60Hz)) { _window.SetStatus("Refresh rate unavailable in this display mode."); return; }
         string error = DisplayHelper.SetRefreshRate(target);
         if (error != null) { ShowError("Refresh Rate", error); return; }
-        _is60Hz = target == 59 || target == 60;
-        _refreshKnown = true;
-        _window.UpdateRefreshSelection(true, _is60Hz);
-        _window.SetStatus(target + " Hz applied.");
+        int current = DisplayHelper.GetCurrentRefreshRate();
+        _is60Hz = current == 59 || current == 60;
+        _refreshKnown = _is60Hz || (current > 1 && current == _nativeHz);
+        _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
+        _window.SetStatus(target + (current == target ? " Hz applied." : " Hz request unconfirmed."));
         UpdateMenuChecks();
     }
 
@@ -1180,6 +1221,7 @@ class TrayApp : ApplicationContext
 
     void ToggleSaver(bool showShortcutIndicator)
     {
+        if (!_saverActive && !Hp.SupportsProfiles) { _window.SetStatus(Hp.UnsupportedBoard); return; }
         if (_saverBusy) return;
         _saverBusy = true;
         bool wasActive = _saverActive;
@@ -1190,23 +1232,24 @@ class TrayApp : ApplicationContext
             bool active = _saverActive;
             try
             {
-                if (active) { DisengageSaver(); message = _saverActive ? "Restore incomplete. Recovery data kept." : "Your settings are restored."; }
+                if (active) message = DisengageSaver();
                 else message = EngageSaver();
             }
             catch (Exception ex) { message = "Eco operation failed: " + ex.Message; }
-            _saverBusy = false;
             try
             {
                 _ui.BeginInvoke((MethodInvoker)delegate
                 {
+                    _saverBusy = false;
                     _window.UpdateSaverToggle(_saverActive);
+                    _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
                     _window.SetStatus(message);
                     UpdateMenuChecks();
                     if (showShortcutIndicator && _saverActive != wasActive)
                         _shortcutToast.ShowIndicator(ShortcutIcon.Eco);
                 });
             }
-            catch { }
+            catch { _saverBusy = false; }
         });
     }
 
@@ -1217,6 +1260,7 @@ class TrayApp : ApplicationContext
         int oldBrightness = -1, oldRefresh = -1;
         try { oldBrightness = BrightnessHelper.GetBrightness(); } catch { }
         try { oldRefresh = DisplayHelper.GetCurrentRefreshRate(); } catch { }
+        _savedProfile = _profileRequested ? _profile : ThermalProfile.Balanced;
         string saverPlan = PowerPlanHelper.CreateSaverPlan(oldPlan);
         try { SaveRecoveryRecord(oldPlan, saverPlan, oldBrightness, oldRefresh); }
         catch { try { PowerPlanHelper.Delete(saverPlan); } catch { } throw; }
@@ -1242,10 +1286,10 @@ class TrayApp : ApplicationContext
 
             hpCommandsTouched = true;
             string fanError = Hp.SetFanMax(false);
-            if (fanError == null) { _maxFan = false; _fanKnown = true; }
+            if (fanError == null) { _maxFan = false; _fanRequested = true; }
             else notes.Add("HP Auto fan mode unavailable: " + fanError);
             string profileError = Hp.SetProfile(ThermalProfile.Quiet);
-            if (profileError == null) { _profile = ThermalProfile.Quiet; _profileKnown = true; }
+            if (profileError == null) { _profile = ThermalProfile.Quiet; _profileRequested = true; }
             else notes.Add("HP Quiet profile unavailable: " + profileError);
 
             _savedPlan = oldPlan;
@@ -1253,11 +1297,7 @@ class TrayApp : ApplicationContext
             _savedBrightness = oldBrightness;
             _savedRefresh = oldRefresh;
             _saverActive = true;
-            _ui.BeginInvoke((MethodInvoker)delegate
-            {
-                _window.UpdateSaverToggle(true);
-                _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
-            });
+
             return notes.Count == 0 ? "Eco is on." : "Eco is on with limits: " + String.Join(" ", notes.ToArray());
         }
         catch
@@ -1268,8 +1308,8 @@ class TrayApp : ApplicationContext
                 _saverActive = false;
                 if (hpCommandsTouched)
                 {
-                    if (Hp.SetFanMax(false) == null) { _maxFan = false; _fanKnown = true; }
-                    if (Hp.SetProfile(ThermalProfile.Balanced) == null) { _profile = ThermalProfile.Balanced; _profileKnown = true; }
+                    if (Hp.SetFanMax(false) == null) { _maxFan = false; _fanRequested = true; }
+                    if (Hp.SetProfile(_savedProfile) == null) { _profile = _savedProfile; _profileRequested = true; }
                 }
                 try { System.IO.File.Delete(_recoveryPath); } catch { }
             }
@@ -1284,37 +1324,32 @@ class TrayApp : ApplicationContext
         }
     }
 
-    void DisengageSaver()
+    void RestoreSaverFromUi()
     {
-        if (!_saverActive) return;
+        _window.SetStatus(DisengageSaver());
+        _window.UpdateSaverToggle(_saverActive);
+        _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
+        UpdateMenuChecks();
+    }
+
+    string DisengageSaver()
+    {
+        if (!_saverActive) return "Eco is off.";
         string error = RestoreRecord(_savedPlan, _saverPlan, _savedBrightness, _savedRefresh);
-        if (error != null) { PostStatus("Restore incomplete: " + error); return; }
+        if (error != null) return "Restore incomplete: " + error;
         _saverActive = false;
         _saverPlan = null;
         _savedPlan = null;
         _savedBrightness = _savedRefresh = -1;
         try { System.IO.File.Delete(_recoveryPath); } catch { }
         string fanError = Hp.SetFanMax(false);
-        string profileError = Hp.SetProfile(ThermalProfile.Balanced);
-        if (fanError == null) { _maxFan = false; _fanKnown = true; }
-        if (profileError == null) { _profile = ThermalProfile.Balanced; _profileKnown = true; }
-        try
-        {
-            _ui.BeginInvoke((MethodInvoker)delegate
-            {
-                _window.UpdateSaverToggle(false);
-        _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
-                if (fanError != null || profileError != null)
-                    _window.SetStatus("Windows settings restored; HP default profile/fan unconfirmed.");
-            });
-        }
-        catch { }
-    }
-
-    void PostStatus(string message)
-    {
-        try { _ui.BeginInvoke((MethodInvoker)delegate { _window.SetStatus(message); }); }
-        catch { }
+        string profileError = Hp.SetProfile(_savedProfile);
+        if (fanError == null) { _maxFan = false; _fanRequested = true; }
+        if (profileError == null) { _profile = _savedProfile; _profileRequested = true; }
+        else _profileRequested = false;
+        return fanError == null && profileError == null ?
+            "Windows settings restored. HP fan and profile requests unconfirmed." :
+            "Windows settings restored; HP fan or profile request failed.";
     }
 
     string RestoreRecord(string oldPlan, string saverPlan, int brightness, int refresh)
@@ -1344,9 +1379,19 @@ class TrayApp : ApplicationContext
     void SaveRecoveryRecord(string oldPlan, string saverPlan, int brightness, int refresh)
     {
         string temp = _recoveryPath + ".tmp";
-        System.IO.File.WriteAllLines(temp, new string[] { oldPlan, saverPlan, brightness.ToString(), refresh.ToString() });
+        System.IO.File.WriteAllLines(temp, new string[] { oldPlan, saverPlan, brightness.ToString(), refresh.ToString(), _savedProfile.ToString() });
         if (System.IO.File.Exists(_recoveryPath)) System.IO.File.Replace(temp, _recoveryPath, null);
         else System.IO.File.Move(temp, _recoveryPath);
+    }
+
+    internal static ThermalProfile ReadSavedProfile(string[] values)
+    {
+        if (values.Length == 4) return ThermalProfile.Balanced;
+        if (values.Length != 5) throw new Exception("Recovery record is incomplete.");
+        ThermalProfile profile;
+        if (!Enum.TryParse(values[4], out profile) || !Enum.IsDefined(typeof(ThermalProfile), profile))
+            throw new Exception("Invalid saved thermal profile.");
+        return profile;
     }
 
     void RecoverInterruptedSaver()
@@ -1355,7 +1400,7 @@ class TrayApp : ApplicationContext
         try
         {
             string[] values = System.IO.File.ReadAllLines(_recoveryPath);
-            if (values.Length != 4) throw new Exception("Recovery record is incomplete.");
+            _savedProfile = ReadSavedProfile(values);
             int brightness, refresh;
             if (!Int32.TryParse(values[2], out brightness) || !Int32.TryParse(values[3], out refresh))
                 throw new Exception("Recovery record contains invalid display settings.");
@@ -1364,20 +1409,22 @@ class TrayApp : ApplicationContext
             string error = RestoreRecord(values[0], values[1], brightness, refresh);
             if (error != null) throw new Exception(error);
             string fanRecovery = Hp.SetFanMax(false);
-            string profileRecovery = Hp.SetProfile(ThermalProfile.Balanced);
+            string profileRecovery = Hp.SetProfile(_savedProfile);
+            if (fanRecovery == null) { _maxFan = false; _fanRequested = true; }
+            if (profileRecovery == null) { _profile = _savedProfile; _profileRequested = true; }
             System.IO.File.Delete(_recoveryPath);
             _saverActive = false;
             _savedPlan = null; _saverPlan = null;
             _savedBrightness = _savedRefresh = -1;
             _window.SetStatus(fanRecovery == null && profileRecovery == null ?
-                "Recovered power, display and HP profile settings after Eco was interrupted." :
+                "Windows settings recovered. HP fan and profile requests unconfirmed." :
                 "Recovered Windows settings; HP fan/profile recovery unconfirmed.");
             _window.UpdateRefreshSelection(_refreshKnown, _is60Hz);
         }
         catch (Exception ex)
         {
-            _saverActive = true;
-            _window.UpdateSaverToggle(true);
+            _saverActive = _savedPlan != null;
+            _window.UpdateSaverToggle(_saverActive);
             _window.SetStatus("Previous Eco session needs recovery: " + ex.Message);
         }
     }
@@ -1413,12 +1460,19 @@ class TrayApp : ApplicationContext
 
     void UpdateMenuChecks()
     {
+        _saverItem.Enabled = Hp.SupportsProfiles || _saverActive;
         _saverItem.Checked = _saverActive;
-        _autoItem.Checked = _fanKnown && !_maxFan;
-        _maxItem.Checked = _fanKnown && _maxFan;
-        _balancedItem.Checked = _profileKnown && _profile == ThermalProfile.Balanced;
-        _performanceItem.Checked = _profileKnown && _profile == ThermalProfile.Performance;
-        _quietItem.Checked = _profileKnown && _profile == ThermalProfile.Quiet;
+        _saverItem.Text = _saverItem.Enabled ? "Eco" : "Eco (unsupported board)";
+        _autoItem.Text = _fanRequested && !_maxFan ? "Auto (unconfirmed)" : "Auto";
+        _maxItem.Text = _fanRequested && _maxFan ? "Max (unconfirmed)" : "Max";
+        _balancedItem.Text = _profileRequested && _profile == ThermalProfile.Balanced ? "Default (unconfirmed)" : "Default";
+        _performanceItem.Text = _profileRequested && _profile == ThermalProfile.Performance ? "Performance (unconfirmed)" : "Performance";
+        _quietItem.Text = _profileRequested && _profile == ThermalProfile.Quiet ? "Quiet (unconfirmed)" : "Quiet";
+        _autoItem.Checked = _fanRequested && !_maxFan;
+        _maxItem.Checked = _fanRequested && _maxFan;
+        _balancedItem.Checked = _profileRequested && _profile == ThermalProfile.Balanced;
+        _performanceItem.Checked = _profileRequested && _profile == ThermalProfile.Performance;
+        _quietItem.Checked = _profileRequested && _profile == ThermalProfile.Quiet;
         _sixtyHzItem.Checked = _refreshKnown && _is60Hz;
         _nativeHzItem.Checked = _refreshKnown && !_is60Hz && _nativeHz > 0;
     }
@@ -1460,13 +1514,23 @@ class TrayApp : ApplicationContext
         }
         if (_saverActive)
         {
-            DisengageSaver();
+            RestoreSaverFromUi();
             if (_saverActive)
             {
                 MessageBox.Show("Couldn't restore your power and display settings. Staying open so you can retry.",
                     "VictusDeck", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+        }
+        if (_maxFan)
+        {
+            string error = Hp.SetFanMax(false);
+            if (error != null)
+            {
+                ShowError("Auto fan request failed. Staying open so you can retry.", error);
+                return;
+            }
+            _maxFan = false;
         }
         if (_omenWatcher != null) { try { _omenWatcher.Stop(); _omenWatcher.Dispose(); } catch { } }
         _window.CloseFromTray();

@@ -55,6 +55,19 @@ static class SmokeTests
             Equal(-1L, BatteryValue(Int32.MinValue, "ChargeRate"), "Signed unavailable rate");
             Equal(-1L, BatteryValue(UInt32.MaxValue, "DesignedCapacity"), "Unavailable design capacity");
 
+            Equal(true, Hp.SupportsBoard("HP", "8BB1"), "Victus 15 board");
+            Equal(true, Hp.SupportsBoard("HP", " 88f9 "), "Victus 16 board");
+            Equal(false, Hp.SupportsBoard("HP", "1234"), "Unknown board");
+            Equal(false, Hp.SupportsBoard("HP", null), "Missing board");
+            Equal(false, Hp.SupportsBoard("Other", "8BB1"), "Different manufacturer");
+            Equal(ThermalProfile.Balanced, TrayApp.ReadSavedProfile(new string[4]), "Legacy Eco recovery");
+            foreach (ThermalProfile profile in Enum.GetValues(typeof(ThermalProfile)))
+            {
+                string[] record = new string[5];
+                record[4] = profile.ToString();
+                Equal(profile, TrayApp.ReadSavedProfile(record), "Eco recovery for " + profile);
+            }
+
             const string guid = "01234567-89ab-cdef-0123-456789abcdef";
             Equal(guid, Call(typeof(PowerPlanHelper), "NormalizeGuid", guid.ToUpperInvariant()), "GUID normalization");
             Equal(guid, Call(typeof(PowerPlanHelper), "FindGuid", "Power Scheme: " + guid + " (example)"), "Power-plan output parsing");

@@ -11,17 +11,21 @@ A small tray app for HP Victus laptops. Thermal profiles, fan mode, refresh rate
 
 No account, no background service, no telemetry. It lives in the system tray and opens with a click.
 
-> Tested on an HP Victus 15-fa1082wm (i5-13420H, RTX 4050). The app needs administrator rights and sends commands to HP firmware, so on other models use it at your own risk.
+> Tested on an HP Victus 15-fa1082wm (i5-13420H, RTX 4050). A user also reported that every feature worked on an HP Victus 16-d0xxx (board 88F9, RTX 3050 Ti). The app needs administrator rights and sends commands to HP firmware.
 
 ## Download
 
 Get the latest zip from the [Releases page](https://github.com/Kodu-511/VictusDeck/releases/latest).
 
-1. Download `VictusDeck-v0.1.0-win.zip` and extract it somewhere permanent.
+1. Download `VictusDeck-v1.1-win.zip` and extract it somewhere permanent.
 2. Run `VictusDeck.exe` and accept the administrator prompt.
 3. Left-click the tray icon to open the panel.
 
 The exe isn't code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. Each release lists a SHA-256 checksum, and the full source is in this repo if you'd rather build it yourself.
+
+## Release notes
+
+See [What's new in v1.1](RELEASE_NOTES.md#v11) and the [full release history](RELEASE_NOTES.md).
 
 ## Why use this instead of OMEN Gaming Hub
 
@@ -29,12 +33,14 @@ OMEN Gaming Hub is a full gaming platform. VictusDeck does the few things you ac
 
 | | VictusDeck | OMEN Gaming Hub |
 | :--- | :--- | :--- |
-| Memory | About 20 to 40 MB | Around 500 MB or more across its background processes, and users report single helpers growing past 1 GB |
+| Memory | About 20 to 40 MB | About 257 MB of private memory in the background on one laptop |
 | Telemetry and data | None. No network code, no account, no data collection | Collects device and usage data, plus optional cloud sync, social, streaming and advertising features. See [HP's privacy statement](https://www.hp.com/us-en/privacy/omen-gaming-hub.html) |
 | Monitoring | None. No CPU or GPU temperature or usage stats, since the NVIDIA app or RTSS already cover that | Built-in system vitals and overlays |
 | Extras | None | Game library, streaming, rewards, AI optimization, peripheral and lighting management |
 | Install | One small exe, download it or build from source | Microsoft Store app |
 | Controls | Thermal profile, fan mode, Eco, refresh rate, battery, memory | Those, plus everything above |
+
+The OMEN report omitted the measurement tool and process list. To compare both apps under the same conditions, use Task Manager’s Details tab and sum **Commit size** for each app and its background processes. Record the process names and Windows build alongside each total.
 
 VictusDeck is just the essential controls. If all you want is to switch profiles and fan mode without a heavy app running all day, this is the point.
 
@@ -47,11 +53,11 @@ VictusDeck is just the essential controls. If all you want is to switch profiles
 - **Performance:** favors speed over noise and temperature.
 - **Quiet:** favors lower noise and heat over speed.
 
-The firmware decides the exact limits for each profile.
+The firmware decides the exact limits for each profile. VictusDeck enables profiles and Eco only on HP boards 8BB1 and 88F9. A question mark beside a fan or profile choice means the firmware accepted the request but VictusDeck cannot verify the resulting hardware state.
 
 **Fan mode**
 - **Auto:** the BIOS controls the fans.
-- **Max:** the fans run at maximum speed. The BIOS still handles everything else.
+- **Max:** the fans run at maximum speed. Exiting from the tray requests Auto if Max was selected. Closing the panel hides it in the tray.
 
 **Eco mode** is for getting the most out of the battery. Turning it on:
 - creates a temporary Windows power plan with the CPU capped at 60% on AC and 50% on battery, and turbo boost off
@@ -59,7 +65,7 @@ The firmware decides the exact limits for each profile.
 - drops the refresh rate to 60 Hz
 - lowers brightness to 30%
 
-Turning it off restores your previous power plan, refresh rate and brightness.
+Turning it off restores your previous power plan, refresh rate and brightness. VictusDeck also requests the last thermal profile you selected in this session, or Default if you haven't selected one. It saves that choice for recovery after an interruption.
 
 Other features: battery charge and estimated health with a drain graph, free and total RAM, and a standby memory flush.
 
@@ -96,7 +102,7 @@ The OMEN key needs HP's `hpqBEvnt` event (EventID 29). If your model doesn't sen
 
 ## Compatibility
 
-Every feature has been verified on the 15-fa1082wm and nothing else. Other Victus models may behave differently or lack some controls. The full list is in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). If you try it on another model, please [open a compatibility report](https://github.com/Kodu-511/VictusDeck/issues/new?template=model_compatibility.yml) with your model, BIOS version, Windows build and what worked.
+All features were verified on the 15-fa1082wm and reported working on one 16-d0xxx with board 88F9. Controls can vary by model and BIOS. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) for details. If you try it on another model, please [open a compatibility report](https://github.com/Kodu-511/VictusDeck/issues/new?template=model_compatibility.yml) with your model, BIOS version, Windows build and what worked.
 
 ## Troubleshooting
 

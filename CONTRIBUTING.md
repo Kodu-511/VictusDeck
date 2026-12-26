@@ -18,3 +18,7 @@ I welcome fixes, docs and reports from other Victus models. Keep changes small.
 - Keep PRs focused and describe how you checked the change.
 - Don't assume another model takes the same firmware commands.
 - Don't commit `.exe` files. Contributions use the [MIT license](LICENSE).
+
+## Release notes
+
+Before pushing a version tag, add the version at the top of [RELEASE_NOTES.md](RELEASE_NOTES.md) with a `### What's new` section. Update the README download name and release link. Use the new version's entry for the GitHub release.
